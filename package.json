@@ -25,18 +25,22 @@
     "README.md"
   ],
   "dependencies": {
-    "@mozilla/readability": "^0.5.0",
-    "linkedom": "^0.16.0",
+    "@mozilla/readability": "^0.6.0",
+    "linkedom": "^0.18.15",
     "turndown": "^7.2.0"
   },
   "peerDependencies": {
-    "@mariozechner/pi-coding-agent": "*",
-    "@mariozechner/pi-tui": "*",
-    "@sinclair/typebox": "*"
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
   },
   "pi": {
     "extensions": [
       "./index.ts"
     ]
+  },
+  "packageManager": "pnpm@12.29.0+sha256.4548a52aa9ffc6cfe0e6c4f9cb3cd21a551743f2e9462bab8eb53de67a89c8d6",
+  "devDependencies": {
+    "@types/turndown": "^5.0.6"
   }
 }

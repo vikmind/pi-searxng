@@ -44,7 +44,7 @@ export async function fetchContent(url: string): Promise<ExtractedContent> {
     const reader = new Readability(document);
     const article = reader.parse();
     
-    if (!article) {
+    if (!article || !article.content) {
       return { url, title: "", content: "", error: "Could not extract content" };
     }
     

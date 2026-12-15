@@ -1,11 +1,31 @@
-import { keyHint, type ExtensionAPI } from "@mariozechner/pi-coding-agent";
-import { Text } from "@mariozechner/pi-tui";
-import { Type } from "@sinclair/typebox";
-import { search } from "./searxng.js";
+import { keyHint, type AgentToolResult, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
+import { Type } from "typebox";
+import { search, type SearchResult } from "./searxng.js";
 import { fetchContent } from "./extract.js";
-import { isGitHubUrl, cloneRepo } from "./github.js";
+import { isGitHubUrl, cloneRepo, type RepoFile } from "./github.js";
 
-const searchCache = new Map<string, { query: string; results: any[] }>();
+const searchCache = new Map<string, { query: string; results: SearchResult[] }>();
+
+interface WebSearchDetails {
+  searchId?: string;
+  resultCount?: number;
+  query?: string;
+  results?: SearchResult[];
+  error?: string;
+}
+
+interface FetchDetails {
+  url?: string;
+  error?: string;
+  localPath?: string;
+  fileCount?: number;
+  files?: string[];
+  totalFiles?: number;
+  title?: string;
+  truncated?: boolean;
+  length?: number;
+}
 
 // How many search results to show in the collapsed preview (full list when expanded).
 const COLLAPSED_RESULTS = 3;
@@ -14,7 +34,7 @@ function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-function formatSearchResults(results: any[]): string {
+function formatSearchResults(results: SearchResult[]): string {
   if (results.length === 0) return "No results found.";
   return results.map((r, i) =>
     `${i + 1}. **${r.title}**\n   ${r.url}\n   ${r.snippet.slice(0, 200)}${r.snippet.length > 200 ? "..." : ""}`
@@ -27,7 +47,7 @@ function plural(count: number, singular: string, pluralForm?: string): string {
 
 // Renders the search-result list for the TUI. Collapsed shows the top few
 // results (title + full URL); expanded shows every result with its snippet.
-function renderResultsList(results: any[], theme: any, expanded: boolean): string {
+function renderResultsList(results: SearchResult[], theme: any, expanded: boolean): string {
   if (results.length === 0) {
     return theme.fg("dim", "No results found.");
   }
@@ -58,9 +78,9 @@ export default function (pi: ExtensionAPI) {
       limit: Type.Optional(Type.Number({ description: "Max results", default: 10 }))
     }),
 
-    async execute(_id, params, signal) {
+    async execute(_id, params, signal): Promise<AgentToolResult<WebSearchDetails>> {
       if (signal?.aborted) {
-        return { content: [{ type: "text", text: "Aborted" }] };
+        return { content: [{ type: "text", text: "Aborted" }], details: {} };
       }
 
       try {
@@ -112,9 +132,9 @@ export default function (pi: ExtensionAPI) {
       url: Type.String({ description: "URL to fetch" })
     }),
 
-    async execute(_id, params, signal) {
+    async execute(_id, params, signal): Promise<AgentToolResult<FetchDetails>> {
       if (signal?.aborted) {
-        return { content: [{ type: "text", text: "Aborted" }] };
+        return { content: [{ type: "text", text: "Aborted" }], details: {} };
       }
 
       if (isGitHubUrl(params.url)) {
@@ -233,17 +253,17 @@ export default function (pi: ExtensionAPI) {
       searchId: Type.String()
     }),
 
-    async execute(_id, params) {
+    async execute(_id, params): Promise<AgentToolResult<WebSearchDetails>> {
       const cached = searchCache.get(params.searchId);
       if (!cached) {
         return {
           content: [{ type: "text", text: "Search not found" }],
-          details: { error: "Search not found", searchId: params.searchId } as any
+          details: { error: "Search not found", searchId: params.searchId }
         };
       }
       return {
         content: [{ type: "text", text: `Query: "${cached.query}"\n\n${formatSearchResults(cached.results)}` }],
-        details: { searchId: params.searchId, query: cached.query, resultCount: cached.results.length, results: cached.results } as any
+        details: { searchId: params.searchId, query: cached.query, resultCount: cached.results.length, results: cached.results }
       };
     },
 
@@ -272,7 +292,7 @@ export default function (pi: ExtensionAPI) {
   });
 }
 
-function formatRepoFiles(files: any[]): string {
+function formatRepoFiles(files: RepoFile[]): string {
   return files.slice(0, 30).map(f => `- ${f.path}`).join("\n") +
     (files.length > 30 ? `\n... and ${files.length - 30} more files` : "");
 }
