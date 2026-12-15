@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Expandable tool result rendering for `web_search`, `fetch_content`, and `get_search_results`: collapsed view shows a compact preview (top search results, fetched content first line, clone file count) with an expand hint; expanded view shows the full list of results with snippets, full clone file listing, and fetched content.
+- `get_search_results` now renders tool call/result output (previously rendered nothing).
+- `web_search` and `fetch_content` results now carry structured `details` (results, files, totals, URLs) for richer rendering.
+
+### Changed
+- `renderCall`/`renderResult` signatures now use the typed `args`/`context` parameters and show full query/URL instead of truncated display strings.
+
 ## [1.0.4] - 2025-03-01
 
 ### Changed
